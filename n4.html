@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dictation Test</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            display: none; /* Hidden until start */
+        }
+
+        .image-container {
+            width: 100%;
+            height: 350px;
+            background-color: #f1f5f9;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 2px solid #e2e8f0;
+        }
+
+        .image-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            background-color: #cbd5e1;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button.secondary {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+
+        button.secondary:hover {
+            background-color: #cbd5e1;
+        }
+
+        .progress {
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: #64748b;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* Overlay for Initial Interaction (Autoplay Policy) */
+        #start-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        #start-overlay h1 {
+            margin-bottom: 2rem;
+            color: var(--text);
+        }
+
+        .hidden-audio {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-overlay">
+        <h1>Dictation Test</h1>
+        <p style="margin-bottom: 2rem; color: #64748b; max-width: 400px; text-align: center;">
+            Click below to start. The audio will play automatically for each image.
+        </p>
+        <button onclick="startTest()" style="font-size: 1.2rem; padding: 16px 32px;">
+            Start Test
+        </button>
+    </div>
+
+    <div class="container" id="app-container">
+        <div class="progress">
+            Word <span id="current-count">1</span> of 17
+        </div>
+
+        <div class="image-container">
+            <img id="word-image" src="" alt="Dictation visual cue">
+        </div>
+
+        <div class="controls">
+            <button class="secondary" id="btn-prev" onclick="prevWord()">
+                ← Previous
+            </button>
+            
+            <button onclick="playAudio()">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                </svg>
+                Replay Audio
+            </button>
+
+            <button class="secondary" id="btn-next" onclick="nextWord()">
+                Next →
+            </button>
+        </div>
+    </div>
+
+    <audio id="audio-player" class="hidden-audio"></audio>
+
+    <script>
+        // Data Mapping
+        const rawData = [
+            { word: "country", img: "https://yoougotagurt-oss.github.io/dt/w1.png" },
+            { word: "famous", img: "https://yoougotagurt-oss.github.io/dt/w2.jpg" },
+            { word: "dish", img: "https://yoougotagurt-oss.github.io/dt/w3.png" },
+            { word: "temples", img: "https://yoougotagurt-oss.github.io/dt/w4.png" },
+            { word: "visit", img: "https://yoougotagurt-oss.github.io/dt/w5.png" },
+            { word: "tall buildings", img: "https://yoougotagurt-oss.github.io/dt/w6.png" },
+            { word: "pandas", img: "https://yoougotagurt-oss.github.io/dt/w7.png" },
+            { word: "statue", img: "https://yoougotagurt-oss.github.io/dt/w8.png" },
+            { word: "tourists", img: "https://yoougotagurt-oss.github.io/dt/w9.png" },
+            { word: "travel", img: "https://yoougotagurt-oss.github.io/dt/w10.png" },
+            { word: "cherry blossoms", img: "https://yoougotagurt-oss.github.io/dt/w11.png" },
+            { word: "bloom", img: "https://yoougotagurt-oss.github.io/dt/w12.png" },
+            { word: "enjoy", img: "https://yoougotagurt-oss.github.io/dt/w13.png" },
+            { word: "fresh", img: "https://yoougotagurt-oss.github.io/dt/w14.png" },
+            { word: "sushi", img: "https://yoougotagurt-oss.github.io/dt/w15.jpg" },
+            { word: "kimchi", img: "https://yoougotagurt-oss.github.io/dt/w16.jpg" },
+            { word: "popular", img: "https://yoougotagurt-oss.github.io/dt/w17.png" }
+        ];
+
+        let testData = [];
+        let currentIndex = 0;
+        const audioPlayer = document.getElementById('audio-player');
+        
+        // Fisher-Yates Shuffle Algorithm
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function init() {
+            // Clone and shuffle data
+            testData = shuffle([...rawData]);
+        }
+
+        function startTest() {
+            document.getElementById('start-overlay').style.display = 'none';
+            document.getElementById('app-container').style.display = 'block';
+            loadItem(0);
+        }
+
+        function loadItem(index) {
+            currentIndex = index;
+            const item = testData[currentIndex];
+            
+            // Update UI
+            document.getElementById('current-count').innerText = currentIndex + 1;
+            document.getElementById('word-image').src = item.img;
+            
+            // Button States
+            document.getElementById('btn-prev').disabled = currentIndex === 0;
+            document.getElementById('btn-next').disabled = currentIndex === testData.length - 1;
+
+            // Prepare and Play Audio
+            // Utilizing Google Translate TTS endpoint with British English (en-GB)
+            const safeWord = encodeURIComponent(item.word);
+            audioPlayer.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-GB&q=${safeWord}`;
+            
+            // Small timeout ensures the source is loaded before playing
+            setTimeout(() => {
+                playAudio();
+            }, 100);
+        }
+
+        function playAudio() {
+            audioPlayer.play().catch(error => {
+                console.error("Audio playback failed:", error);
+            });
+        }
+
+        function nextWord() {
+            if (currentIndex < testData.length - 1) {
+                loadItem(currentIndex + 1);
+            }
+        }
+
+        function prevWord() {
+            if (currentIndex > 0) {
+                loadItem(currentIndex - 1);
+            }
+        }
+
+        // Initialize on load
+        init();
+
+        // Keyboard Navigation Support (Optional but helpful)
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('app-container').style.display === 'block') {
+                if (e.key === 'ArrowRight') nextWord();
+                if (e.key === 'ArrowLeft') prevWord();
+                if (e.key === ' ' || e.key === 'Enter') playAudio();
+            }
+        });
+
+    </script>
+</body>
+</html>
